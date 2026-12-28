@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SIVAB-SIGILO · Propostas de interface do cidadão</title>
+  <style>
+    :root { color-scheme: light; --navy:#123B65; --blue:#1769AA; --ice:#EAF2FA; --paper:#F5F8FC; --ink:#172B42; --green:#16845B; --gold:#E5A52B; --red:#C83D45; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--ink); background:#edf2f7; }
+    .page { max-width:1440px; margin:auto; padding:34px 42px 56px; }
+    header { display:flex; justify-content:space-between; align-items:flex-start; gap:28px; margin-bottom:24px; }
+    .eyebrow { color:var(--blue); text-transform:uppercase; letter-spacing:.12em; font-size:11px; font-weight:800; }
+    h1 { color:var(--navy); font-size:clamp(26px,3vw,38px); letter-spacing:-.035em; margin:8px 0 7px; }
+    .intro { color:#5b6d80; max-width:720px; line-height:1.55; margin:0; font-size:14px; }
+    .brand { display:flex; align-items:center; gap:10px; color:var(--navy); font-weight:800; white-space:nowrap; margin-top:5px; }
+    .brand-mark { width:35px; height:35px; border-radius:11px; background:var(--navy); color:white; display:grid; place-items:center; font-size:13px; letter-spacing:-.04em; }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:22px 0 15px; flex-wrap:wrap; }
+    .tabs { display:flex; gap:7px; padding:5px; background:white; border:1px solid #dce5ee; border-radius:13px; box-shadow:0 2px 8px #193b5d08; }
+    button { font:inherit; cursor:pointer; }
+    .tabs button { border:0; border-radius:9px; background:transparent; padding:10px 15px; color:#65778a; font-size:13px; font-weight:750; }
+    .tabs button[aria-selected="true"] { background:var(--navy); color:white; box-shadow:0 3px 8px #123b6533; }
+    .screen-tabs button[aria-selected="true"] { background:var(--ice); color:var(--navy); box-shadow:none; }
+    .concept { display:none; }
+    .concept.active { display:block; }
+    .screen { display:none; }
+    .screen.active { display:block; }
+    .concept-title { display:flex; justify-content:space-between; align-items:center; margin:0 0 13px; }
+    .concept-title h2 { margin:0; font-size:16px; color:var(--navy); }
+    .concept-title p { margin:0; font-size:12px; color:#6b7c8f; }
+    .canvas { background:#dfe8f1; padding:24px; border-radius:20px; border:1px solid #d1dce7; min-height:620px; display:grid; place-items:center; overflow:hidden; }
+    .device { width:min(100%,1030px); min-height:555px; background:#fff; border-radius:18px; box-shadow:0 20px 60px #102b4520; overflow:hidden; position:relative; }
+    .appbar { min-height:62px; display:flex; align-items:center; justify-content:space-between; gap:15px; padding:0 28px; border-bottom:1px solid #e7edf3; background:white; }
+    .appbrand { display:flex; align-items:center; gap:10px; color:var(--navy); font-weight:800; font-size:13px; }
+    .appbrand .brand-mark { width:29px; height:29px; border-radius:9px; font-size:11px; }
+    .help { display:flex; gap:7px; align-items:center; color:#587089; font-size:12px; font-weight:650; }
+    .help-dot { width:22px; height:22px; display:grid; place-items:center; border:1px solid #d8e2ec; border-radius:50%; font-size:12px; }
+    .screen-wrap { padding:34px 46px 40px; }
+    .stepper { display:flex; align-items:center; justify-content:center; gap:0; max-width:760px; margin:0 auto 31px; }
+    .step { display:flex; align-items:center; gap:8px; color:#98a6b5; font-size:11px; white-space:nowrap; font-weight:650; }
+    .step i { width:25px; height:25px; display:grid; place-items:center; border-radius:50%; background:#edf1f5; font-style:normal; font-size:11px; }
+    .step.current,.step.done { color:var(--navy); }
+    .step.current i,.step.done i { color:white; background:var(--blue); }
+    .line { height:1px; background:#dfe6ed; flex:1; min-width:19px; margin:0 10px; }
+    .content { max-width:830px; margin:auto; }
+    .kicker { color:var(--blue); font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; margin:0 0 8px; }
+    h3 { color:var(--navy); font-size:28px; line-height:1.2; letter-spacing:-.025em; margin:0 0 9px; }
+    .lead { margin:0; color:#66788a; font-size:14px; line-height:1.55; max-width:620px; }
+    .action-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:30px; }
+    .action-card { border:1px solid #dce5ee; border-radius:14px; padding:21px; min-height:151px; display:flex; flex-direction:column; align-items:flex-start; background:white; text-align:left; color:inherit; }
+    .action-card.primary { background:#f3f8fd; border-color:#cbdff1; }
+    .icon { height:39px; width:39px; display:grid; place-items:center; border-radius:12px; background:#e5eff9; color:var(--blue); font-size:19px; margin-bottom:14px; }
+    .action-card strong { font-size:15px; color:var(--navy); }
+    .action-card span { font-size:12px; color:#687b8e; margin-top:5px; line-height:1.45; }
+    .arrow { margin-top:auto; padding-top:11px; color:var(--blue); font-weight:800; font-size:12px; }
+    .footerline { margin-top:27px; border-top:1px solid #edf1f5; padding-top:16px; color:#8a98a7; font-size:11px; display:flex; justify-content:space-between; }
+    .form-layout { display:grid; grid-template-columns:1.6fr .85fr; gap:27px; margin-top:23px; }
+    .form-card,.side-card { border:1px solid #e0e7ee; border-radius:13px; padding:20px; background:white; }
+    .form-card h4,.side-card h4 { margin:0 0 15px; color:var(--navy); font-size:13px; }
+    .fields { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+    label { display:flex; flex-direction:column; gap:6px; color:#455a70; font-size:11px; font-weight:700; }
+    input,select { border:1px solid #d8e1e9; border-radius:8px; padding:10px 11px; color:#293e54; background:white; font:inherit; font-size:12px; outline:none; width:100%; }
+    input::placeholder { color:#a5b0bc; }
+    .full { grid-column:1/-1; }
+    .hint { background:#f3f8fd; border-radius:9px; padding:12px; color:#5b7289; font-size:11px; line-height:1.5; margin-top:12px; }
+    .button-row { display:flex; justify-content:space-between; align-items:center; margin-top:19px; gap:12px; }
+    .btn { border:1px solid #cdd9e4; border-radius:9px; background:white; color:var(--navy); font-weight:750; font-size:12px; padding:11px 16px; }
+    .btn.primary { color:white; background:var(--blue); border-color:var(--blue); box-shadow:0 4px 10px #1769aa25; }
+    .option-list { display:grid; gap:10px; margin-top:25px; }
+    .option { display:flex; align-items:center; gap:13px; border:1px solid #dce5ee; border-radius:12px; padding:14px 16px; cursor:pointer; }
+    .option.selected { border:2px solid var(--blue); background:#f3f8fd; padding:13px 15px; }
+    .radio { width:18px; height:18px; border:1.5px solid #9aabba; border-radius:50%; flex:none; }
+    .selected .radio { border:5px solid var(--blue); }
+    .avatar { width:38px; height:38px; border-radius:11px; background:#eaf2fa; color:var(--navy); display:grid; place-items:center; font-weight:800; font-size:13px; flex:none; }
+    .option strong { display:block; color:var(--navy); font-size:13px; }
+    .option small { color:#708194; font-size:11px; display:block; margin-top:3px; }
+    .choice-tag { margin-left:auto; border-radius:99px; background:#dff1e9; color:#13704c; padding:5px 9px; font-size:10px; font-weight:800; }
+    .note { margin-top:18px; padding:12px 14px; border-left:3px solid var(--gold); background:#fffaf0; color:#6b5b37; border-radius:0 9px 9px 0; font-size:11px; line-height:1.5; }
+    .screen-vote .screen-wrap { padding-top:26px; }
+    .screen-vote .stepper { margin-bottom:23px; }
+    .caption { color:#6c7d8f; font-size:12px; line-height:1.5; margin-top:13px; }
+    .concept[data-theme="b"] .canvas { background:#e8edf2; }
+    .concept[data-theme="b"] .device { border-radius:24px; box-shadow:0 20px 55px #15345119; }
+    .concept[data-theme="b"] .appbar { padding:0 32px; border:0; }
+    .concept[data-theme="b"] .screen-wrap { padding:37px 52px 42px; }
+    .concept[data-theme="b"] .stepper { justify-content:flex-start; margin-left:0; }
+    .concept[data-theme="b"] .content { max-width:850px; margin:0; }
+    .concept[data-theme="b"] h3 { font-size:31px; }
+    .concept[data-theme="b"] .action-card { border-radius:18px; box-shadow:0 7px 20px #1534510a; }
+    .concept[data-theme="b"] .action-card.primary { background:var(--navy); border-color:var(--navy); }
+    .concept[data-theme="b"] .action-card.primary strong,.concept[data-theme="b"] .action-card.primary span,.concept[data-theme="b"] .action-card.primary .arrow { color:white; }
+    .concept[data-theme="b"] .action-card.primary .icon { background:#ffffff20; color:white; }
+    .concept[data-theme="b"] .form-card { border:0; background:#f7f9fb; }
+    .concept[data-theme="b"] .side-card { background:#f3f8fd; border:0; }
+    .concept[data-theme="c"] .canvas { background:#d6e0ea; padding:18px; }
+    .concept[data-theme="c"] .device { min-height:575px; background:#f5f8fc; border:7px solid #123B65; border-radius:25px; }
+    .concept[data-theme="c"] .appbar { background:var(--navy); border:0; color:white; min-height:57px; }
+    .concept[data-theme="c"] .appbrand,.concept[data-theme="c"] .help { color:white; }
+    .concept[data-theme="c"] .brand-mark { background:white; color:var(--navy); }
+    .concept[data-theme="c"] .help-dot { border-color:#ffffff70; }
+    .concept[data-theme="c"] .screen-wrap { padding:26px 42px 34px; }
+    .concept[data-theme="c"] .stepper { background:white; border:1px solid #e0e7ee; border-radius:99px; padding:9px 14px; margin-bottom:23px; }
+    .concept[data-theme="c"] h3 { font-size:30px; }
+    .concept[data-theme="c"] .action-card { border:2px solid #c9d8e6; min-height:145px; }
+    .concept[data-theme="c"] .action-card.primary { background:var(--navy); border-color:var(--navy); }
+    .concept[data-theme="c"] .action-card.primary strong,.concept[data-theme="c"] .action-card.primary span,.concept[data-theme="c"] .action-card.primary .arrow { color:white; }
+    .concept[data-theme="c"] .action-card.primary .icon { background:#ffffff1f; color:white; }
+    .concept[data-theme="c"] .btn { min-height:45px; }
+    .concept[data-theme="c"] .btn.primary { background:var(--navy); border-color:var(--navy); }
+    .concept[data-theme="c"] .form-card,.concept[data-theme="c"] .side-card { border-width:2px; }
+    .concept[data-theme="c"] input,.concept[data-theme="c"] select { min-height:43px; font-size:13px; }
+    .concept[data-theme="c"] .option { min-height:62px; }
+    .palette { display:flex; gap:5px; }
+    .palette i { width:13px; height:13px; display:block; border-radius:50%; }
+    .palette i:nth-child(1){background:#123B65}.palette i:nth-child(2){background:#1769AA}.palette i:nth-child(3){background:#EAF2FA}.palette i:nth-child(4){background:#16845B}
+    @media (max-width:760px) {
+      .page { padding:22px 14px 35px; }
+      header { flex-direction:column; gap:12px; }
+      .brand { display:none; }
+      .toolbar { align-items:flex-start; }
+      .tabs { max-width:100%; overflow:auto; }
+      .tabs button { padding:9px 11px; white-space:nowrap; }
+      .canvas { min-height:0; padding:8px; border-radius:13px; }
+      .device { min-height:0; border-radius:13px; }
+      .appbar { padding:0 13px; }
+      .screen-wrap,.concept[data-theme="b"] .screen-wrap,.concept[data-theme="c"] .screen-wrap { padding:22px 15px 23px; }
+      .stepper { overflow:auto; justify-content:flex-start; padding-bottom:5px; }
+      .line { min-width:10px; margin:0 5px; }
+      .step { gap:5px; font-size:9px; }
+      .step i { width:21px; height:21px; }
+      .action-grid,.form-layout { grid-template-columns:1fr; }
+      .action-grid { gap:10px; }
+      .action-card { min-height:125px; }
+      .fields { grid-template-columns:1fr; }
+      .full { grid-column:auto; }
+      h3,.concept[data-theme="b"] h3,.concept[data-theme="c"] h3 { font-size:24px; }
+      .footerline { gap:10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <div class="eyebrow">SIVAB-SIGILO · exploração visual</div>
+        <h1>Três propostas para o cidadão</h1>
+        <p class="intro">Compara a mesma experiência de registo e votação em três direcções visuais. Usa os separadores para mudar a proposta e o tipo de ecrã.</p>
+      </div>
+      <div class="brand"><span class="brand-mark">SS</span><span>SIVAB-SIGILO</span></div>
+    </header>
+
+    <div class="toolbar">
+      <div class="tabs proposal-tabs" role="tablist" aria-label="Propostas visuais">
+        <button role="tab" aria-selected="true" data-theme="a">A · Institucional</button>
+        <button role="tab" aria-selected="false" data-theme="b">B · Próxima</button>
+        <button role="tab" aria-selected="false" data-theme="c">C · Quiosque táctil</button>
+      </div>
+      <div class="tabs screen-tabs" role="tablist" aria-label="Ecrã a comparar">
+        <button role="tab" aria-selected="true" data-screen="home">Início</button>
+        <button role="tab" aria-selected="false" data-screen="register">Registo</button>
+        <button role="tab" aria-selected="false" data-screen="vote">Votação</button>
+      </div>
+    </div>
+
+    <section class="concept active" data-theme="a" aria-label="Proposta institucional">
+      <div class="concept-title"><div><h2>A · Institucional</h2><p>Estrutura formal, familiar e equilibrada.</p></div><div class="palette" aria-label="Paleta azul institucional"><i></i><i></i><i></i><i></i></div></div>
+      <div class="canvas"><div class="device">
+        <div class="appbar"><div class="appbrand"><span class="brand-mark">SS</span>SIVAB-SIGILO <span style="font-weight:500;color:#8191a1">· Portal do cidadão</span></div><div class="help"><span class="help-dot">?</span>Precisa de ajuda?</div></div>
+        <div class="screen screen-home active"><div class="screen-wrap"><div class="stepper"><span class="step current"><i>1</i>Início</span><b class="line"></b><span class="step"><i>2</i>Identificação</span><b class="line"></b><span class="step"><i>3</i>Concluir</span></div><div class="content"><p class="kicker">Bem-vindo</p><h3>O que pretende fazer hoje?</h3><p class="lead">Escolha uma opção para começar. Um operador pode ajudar em qualquer etapa.</p><div class="action-grid"><button class="action-card primary"><span class="icon">＋</span><strong>Registar cidadão</strong><span>Registe os seus dados e associe a impressão digital.</span><span class="arrow">Começar registo　→</span></button><button class="action-card"><span class="icon">✓</span><strong>Participar numa eleição</strong><span>Confirme a sua identidade e consulte as eleições disponíveis.</span><span class="arrow">Começar votação　→</span></button></div><div class="footerline"><span>O comprovativo confirma a participação e não apresenta a escolha.</span><span>Português　⌄</span></div></div></div></div>
+        <div class="screen screen-register"><div class="screen-wrap"><div class="stepper"><span class="step done"><i>✓</i>Início</span><b class="line"></b><span class="step current"><i>2</i>Dados pessoais</span><b class="line"></b><span class="step"><i>3</i>Biometria</span><b class="line"></b><span class="step"><i>4</i>Concluir</span></div><div class="content"><p class="kicker">Registo do cidadão · etapa 2 de 4</p><h3>Confirme os seus dados pessoais</h3><p class="lead">Preencha os campos com os dados do seu Bilhete de Identidade. Os campos com * são obrigatórios.</p><div class="form-layout"><div class="form-card"><h4>Identificação</h4><div class="fields"><label class="full">Nome completo *<input placeholder="Ex.: Ana Maria dos Santos" /></label><label>Número do Bilhete de Identidade *<input placeholder="000000000LA" /></label><label>Data de nascimento *<input placeholder="DD / MM / AAAA" /></label><label>Sexo<select><option>Seleccione</option></select></label><label>Província<select><option>Seleccione a província</option></select></label><label class="full">Município<select><option>Seleccione o município</option></select></label></div></div><aside class="side-card"><h4>Antes de continuar</h4><div class="hint">Tenha o seu Bilhete de Identidade consigo. Um operador pode ajudar a preencher ou corrigir os dados.</div><div class="hint">Depois de guardar os dados, será pedida a impressão digital.</div></aside></div><div class="button-row"><button class="btn">← Voltar</button><button class="btn primary">Rever dados　→</button></div></div></div></div>
+        <div class="screen screen-vote"><div class="screen-wrap"><div class="stepper"><span class="step done"><i>✓</i>Identificação</span><b class="line"></b><span class="step done"><i>✓</i>Elegibilidade</span><b class="line"></b><span class="step current"><i>3</i>Escolha</span><b class="line"></b><span class="step"><i>4</i>Confirmação</span></div><div class="content"><p class="kicker">Eleição disponível</p><h3>Seleccione uma opção</h3><p class="lead">Leia as opções e seleccione apenas aquela em que pretende votar.</p><div class="option-list"><div class="option selected"><span class="radio"></span><span class="avatar">A</span><span><strong>Opção / Candidato A</strong><small>Descrição breve da candidatura</small></span><span class="choice-tag">Seleccionada</span></div><div class="option"><span class="radio"></span><span class="avatar">B</span><span><strong>Opção / Candidato B</strong><small>Descrição breve da candidatura</small></span></div><div class="option"><span class="radio"></span><span class="avatar">C</span><span><strong>Voto em branco</strong><small>Não seleccionar uma candidatura</small></span></div></div><div class="note">A sua escolha não aparecerá no comprovativo de participação.</div><div class="button-row"><button class="btn">← Voltar</button><button class="btn primary">Rever escolha　→</button></div></div></div></div>
+      </div></div>
+    </section>
+
+    <section class="concept" data-theme="b" aria-label="Proposta próxima">
+      <div class="concept-title"><div><h2>B · Próxima</h2><p>Tom acolhedor, hierarquia leve e orientação mais humana.</p></div><div class="palette"><i></i><i></i><i></i><i></i></div></div>
+      <div class="canvas"><div class="device">
+        <div class="appbar"><div class="appbrand"><span class="brand-mark">SS</span>SIVAB-SIGILO <span style="font-weight:500;color:#8191a1">· Atendimento ao cidadão</span></div><div class="help"><span class="help-dot">?</span>Ajuda</div></div>
+        <div class="screen screen-home active"><div class="screen-wrap"><div class="stepper"><span class="step current"><i>1</i>Início</span><b class="line"></b><span class="step"><i>2</i>Identificação</span><b class="line"></b><span class="step"><i>3</i>Concluir</span></div><div class="content"><p class="kicker">Estamos aqui para ajudar</p><h3>Como podemos ajudar?</h3><p class="lead">Escolha uma tarefa. Pode pedir ajuda ao operador a qualquer momento.</p><div class="action-grid"><button class="action-card primary"><span class="icon">＋</span><strong>Quero registar-me</strong><span>Vamos confirmar os seus dados e fazer a leitura da impressão digital.</span><span class="arrow">Iniciar registo　→</span></button><button class="action-card"><span class="icon">✓</span><strong>Quero votar</strong><span>Vamos confirmar a sua identidade e mostrar as eleições disponíveis.</span><span class="arrow">Iniciar votação　→</span></button></div><div class="footerline"><span>O processo é acompanhado passo a passo.</span><span>Idioma: Português　⌄</span></div></div></div></div>
+        <div class="screen screen-register"><div class="screen-wrap"><div class="stepper"><span class="step done"><i>✓</i>Início</span><b class="line"></b><span class="step current"><i>2</i>Os seus dados</span><b class="line"></b><span class="step"><i>3</i>Impressão digital</span><b class="line"></b><span class="step"><i>4</i>Concluir</span></div><div class="content"><p class="kicker">Registo · 2 de 4</p><h3>Vamos confirmar os seus dados</h3><p class="lead">Use a informação que consta no seu Bilhete de Identidade. Se precisar, peça ajuda ao operador.</p><div class="form-layout"><div class="form-card"><h4>Os seus dados</h4><div class="fields"><label class="full">Nome completo *<input placeholder="Escreva o nome como aparece no BI" /></label><label>Bilhete de Identidade *<input placeholder="Número do BI" /></label><label>Data de nascimento *<input placeholder="Dia / mês / ano" /></label><label>Sexo<select><option>Escolher</option></select></label><label>Província<select><option>Escolher província</option></select></label><label class="full">Município<select><option>Escolher município</option></select></label></div><div class="button-row"><button class="btn">← Voltar</button><button class="btn primary">Continuar</button></div></div><aside class="side-card"><h4>O que acontece a seguir?</h4><div class="hint">1. Revê os dados preenchidos.</div><div class="hint">2. Coloca o dedo no sensor duas vezes.</div><div class="hint">3. Recebe a confirmação do registo.</div></aside></div></div></div></div>
+        <div class="screen screen-vote"><div class="screen-wrap"><div class="stepper"><span class="step done"><i>✓</i>Identidade</span><b class="line"></b><span class="step done"><i>✓</i>Elegibilidade</span><b class="line"></b><span class="step current"><i>3</i>Escolha</span><b class="line"></b><span class="step"><i>4</i>Confirmar</span></div><div class="content"><p class="kicker">A sua escolha</p><h3>Em quem ou no que deseja votar?</h3><p class="lead">Toque numa opção para a seleccionar. Poderá rever antes de confirmar.</p><div class="option-list"><div class="option selected"><span class="radio"></span><span class="avatar">A</span><span><strong>Opção / Candidato A</strong><small>Informação resumida e imparcial</small></span><span class="choice-tag">Escolhido</span></div><div class="option"><span class="radio"></span><span class="avatar">B</span><span><strong>Opção / Candidato B</strong><small>Informação resumida e imparcial</small></span></div><div class="option"><span class="radio"></span><span class="avatar">C</span><span><strong>Voto em branco</strong><small>Continuar sem escolher uma candidatura</small></span></div></div><div class="note">A sua escolha é privada. O comprovativo apenas confirma que participou.</div><div class="button-row"><button class="btn">← Voltar</button><button class="btn primary">Continuar para revisão</button></div></div></div></div>
+      </div></div>
+    </section>
+
+    <section class="concept" data-theme="c" aria-label="Proposta de quiosque táctil">
+      <div class="concept-title"><div><h2>C · Quiosque táctil</h2><p>Máxima legibilidade, alvos grandes e foco em uso assistido.</p></div><div class="palette"><i></i><i></i><i></i><i></i></div></div>
+      <div class="canvas"><div class="device">
+        <div class="appbar"><div class="appbrand"><span class="brand-mark">SS</span>SIVAB-SIGILO <span style="font-weight:500;color:#d4e3f0">· Posto de atendimento</span></div><div class="help"><span class="help-dot">?</span>Ajuda do operador</div></div>
+        <div class="screen screen-home active"><div class="screen-wrap"><div class="stepper"><span class="step current"><i>1</i>Início</span><b class="line"></b><span class="step"><i>2</i>Identificação</span><b class="line"></b><span class="step"><i>3</i>Concluir</span></div><div class="content"><p class="kicker">Bem-vindo ao posto</p><h3>Escolha o serviço</h3><p class="lead">Toque num botão para começar. O operador pode orientar durante todo o processo.</p><div class="action-grid"><button class="action-card primary"><span class="icon">＋</span><strong>Registo de cidadão</strong><span>Preencher dados e associar a impressão digital</span><span class="arrow">COMEÇAR　→</span></button><button class="action-card"><span class="icon">✓</span><strong>Votação</strong><span>Identificar-se e participar numa eleição disponível</span><span class="arrow">COMEÇAR　→</span></button></div><div class="footerline"><span>Privacidade protegida durante o processo.</span><span>PORTUGUÊS　⌄</span></div></div></div></div>
+        <div class="screen screen-register"><div class="screen-wrap"><div class="stepper"><span class="step done"><i>✓</i>Início</span><b class="line"></b><span class="step current"><i>2</i>Dados</span><b class="line"></b><span class="step"><i>3</i>Biometria</span><b class="line"></b><span class="step"><i>4</i>Fim</span></div><div class="content"><p class="kicker">Registo do cidadão · etapa 2 de 4</p><h3>Introduza os dados do BI</h3><p class="lead">Os campos abaixo são obrigatórios. Peça apoio ao operador se tiver dificuldade.</p><div class="form-layout"><div class="form-card"><h4>Dados pessoais</h4><div class="fields"><label class="full">Nome completo *<input placeholder="Nome completo" /></label><label>Número do BI *<input placeholder="Número do Bilhete de Identidade" /></label><label>Data de nascimento *<input placeholder="DD / MM / AAAA" /></label><label>Sexo<select><option>Seleccione</option></select></label><label>Província<select><option>Seleccione</option></select></label><label class="full">Município<select><option>Seleccione</option></select></label></div><div class="button-row"><button class="btn">VOLTAR</button><button class="btn primary">REVER DADOS　→</button></div></div><aside class="side-card"><h4>Passos do registo</h4><div class="hint">1　Dados pessoais</div><div class="hint">2　Revisão e confirmação</div><div class="hint">3　Duas leituras no sensor</div><div class="hint">4　Registo concluído</div></aside></div></div></div></div>
+        <div class="screen screen-vote"><div class="screen-wrap"><div class="stepper"><span class="step done"><i>✓</i>Identificação</span><b class="line"></b><span class="step done"><i>✓</i>Acesso</span><b class="line"></b><span class="step current"><i>3</i>Escolha</span><b class="line"></b><span class="step"><i>4</i>Confirmar</span></div><div class="content"><p class="kicker">Eleição disponível</p><h3>Toque numa opção</h3><p class="lead">A opção seleccionada ficará destacada. Poderá confirmar a escolha no ecrã seguinte.</p><div class="option-list"><div class="option selected"><span class="radio"></span><span class="avatar">A</span><span><strong>Opção / Candidato A</strong><small>Descrição da candidatura</small></span><span class="choice-tag">SELECCIONADA</span></div><div class="option"><span class="radio"></span><span class="avatar">B</span><span><strong>Opção / Candidato B</strong><small>Descrição da candidatura</small></span></div><div class="option"><span class="radio"></span><span class="avatar">C</span><span><strong>Voto em branco</strong><small>Sem escolha de candidatura</small></span></div></div><div class="note">O comprovativo não mostra a opção escolhida.</div><div class="button-row"><button class="btn">← VOLTAR</button><button class="btn primary">REVER ESCOLHA　→</button></div></div></div></div>
+      </div></div>
+    </section>
+    <p class="caption">Mockup conceptual para comparar hierarquia, linguagem e utilização táctil. Não representa integração funcional nem interface final.</p>
+  </main>
+  <script>
+    const proposalButtons = [...document.querySelectorAll('.proposal-tabs button')];
+    const screenButtons = [...document.querySelectorAll('.screen-tabs button')];
+    const concepts = [...document.querySelectorAll('.concept')];
+    function chooseTheme(theme) {
+      proposalButtons.forEach(button => button.setAttribute('aria-selected', String(button.dataset.theme === theme)));
+      concepts.forEach(concept => concept.classList.toggle('active', concept.dataset.theme === theme));
+    }
+    function chooseScreen(screen) {
+      screenButtons.forEach(button => button.setAttribute('aria-selected', String(button.dataset.screen === screen)));
+      document.querySelectorAll('.screen').forEach(item => item.classList.toggle('active', item.classList.contains(`screen-${screen}`)));
+    }
+    proposalButtons.forEach(button => button.addEventListener('click', () => chooseTheme(button.dataset.theme)));
+    screenButtons.forEach(button => button.addEventListener('click', () => chooseScreen(button.dataset.screen)));
+  </script>
+</body>
+</html>
