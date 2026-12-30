@@ -16,6 +16,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "rest_framework.authtoken",
+    "corsheaders",
     "apps.accounts.apps.AccountsConfig",
     "apps.voters.apps.VotersConfig",
     "apps.biometrics.apps.BiometricsConfig",
@@ -28,6 +29,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -75,6 +77,11 @@ DEVICE_AUTH_TOKEN = os.getenv("DEVICE_AUTH_TOKEN", "")
 BIOMETRIC_SESSION_TTL_SECONDS = int(os.getenv("BIOMETRIC_SESSION_TTL_SECONDS", "1800"))
 DEVICE_CLAIM_LEASE_SECONDS = int(os.getenv("DEVICE_CLAIM_LEASE_SECONDS", "120"))
 DEVICE_ONLINE_TIMEOUT_SECONDS = int(os.getenv("DEVICE_ONLINE_TIMEOUT_SECONDS", "90"))
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if origin.strip()
+]
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
