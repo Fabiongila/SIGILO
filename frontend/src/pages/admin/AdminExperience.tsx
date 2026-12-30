@@ -25,6 +25,7 @@ const sectionTitles: Record<Section, string> = {
 const emptyVoter = { registration_number: '', full_name: '', date_of_birth: '', sex: '', province: '', municipality: '' };
 type ElectionForm = { title: string; description: string; starts_at: string; ends_at: string; minimum_age: string };
 type CandidateForm = { election: string; name: string; description: string; display_order: string };
+type ConfirmationDialog = { title: string; message: string; confirmLabel: string; onConfirm: () => Promise<void> };
 
 function messageFor(error: unknown) {
   if (error instanceof ApiError) return error.message;
@@ -52,7 +53,17 @@ export function AdminExperience() {
   const [candidateForm, setCandidateForm] = useState({ election: '', name: '', description: '', display_order: '1' });
   const [deviceForm, setDeviceForm] = useState({ id: '', name: '' });
   const [tokenReveal, setTokenReveal] = useState('');
+  const [confirmation, setConfirmation] = useState<ConfirmationDialog | null>(null);
   const [candidateElection, setCandidateElection] = useState('');
+
+  useEffect(() => {
+    if (!confirmation) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setConfirmation(null);
+    }
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [confirmation]);
 
   const refresh = useCallback(async () => {
     if (!token) return;
@@ -122,16 +133,20 @@ export function AdminExperience() {
     event.preventDefault();
     setError('');
     try {
-      await createElection({
+      const created = await createElection({
         title: electionForm.title,
         description: electionForm.description,
         starts_at: new Date(electionForm.starts_at).toISOString(),
         ends_at: new Date(electionForm.ends_at).toISOString(),
         rules: { minimum_age: Number(electionForm.minimum_age) },
       });
-      setNotice('Eleição criada em rascunho. Adicione pelo menos uma opção antes de publicar.');
       setShowElectionForm(false);
       await refresh();
+      setCandidateElection(created.id);
+      setCandidateForm({ election: created.id, name: '', description: '', display_order: '1' });
+      setShowCandidateForm(true);
+      setSection('candidates');
+      setNotice('Eleição criada. Adicione pelo menos uma opção para poder publicá-la.');
     } catch (saveError) { setError(messageFor(saveError)); }
   }
 
@@ -142,6 +157,7 @@ export function AdminExperience() {
       await createCandidate({ ...candidateForm, display_order: Number(candidateForm.display_order) });
       setNotice('Opção adicionada à eleição.');
       setShowCandidateForm(false);
+      setCandidateForm({ ...candidateForm, name: '', description: '', display_order: String(Number(candidateForm.display_order) + 1) });
       await refresh();
     } catch (saveError) { setError(messageFor(saveError)); }
   }
@@ -159,27 +175,47 @@ export function AdminExperience() {
     } catch (saveError) { setError(messageFor(saveError)); }
   }
 
-  async function changeElectionStatus(election: ApiElection) {
+  function changeElectionStatus(election: ApiElection) {
     const next = election.status === 'draft' ? 'published' : election.status === 'published' ? 'active' : election.status === 'active' ? 'closed' : null;
     if (!next) return;
-    if (!window.confirm(`Confirmar a alteração da eleição “${election.title}” para ${next}?`)) return;
-    setError('');
-    try {
-      await updateElection(election.id, { status: next });
-      setNotice(`Estado da eleição actualizado para ${next}.`);
-      await refresh();
-    } catch (stateError) { setError(messageFor(stateError)); }
+    const actionName = next === 'published' ? 'publicar' : next === 'active' ? 'activar' : 'encerrar';
+    setConfirmation({
+      title: 'Confirmar alteração da eleição',
+      message: `Pretende ${actionName} “${election.title}”? A alteração será enviada ao backend.`,
+      confirmLabel: next === 'published' ? 'Publicar eleição' : next === 'active' ? 'Activar eleição' : 'Encerrar eleição',
+      onConfirm: async () => {
+        setError('');
+        try {
+          await updateElection(election.id, { status: next });
+          setNotice(`Estado da eleição actualizado para ${next}.`);
+          await refresh();
+        } catch (stateError) { setError(messageFor(stateError)); }
+      },
+    });
   }
 
-  async function rotateToken(device: ApiDevice) {
-    if (!window.confirm(`Rodar a credencial de ${device.name}? A credencial anterior deixará de funcionar.`)) return;
-    setError('');
-    try {
-      const result = await rotateDeviceToken(device.id);
-      setTokenReveal(result.token);
-      setNotice(`Credencial de ${device.name} rodada. Copie o novo token agora.`);
-      await refresh();
-    } catch (rotateError) { setError(messageFor(rotateError)); }
+  function rotateToken(device: ApiDevice) {
+    setConfirmation({
+      title: 'Rodar credencial do dispositivo',
+      message: `A credencial actual de “${device.name}” deixará de funcionar. O novo token será apresentado uma única vez.`,
+      confirmLabel: 'Rodar credencial',
+      onConfirm: async () => {
+        setError('');
+        try {
+          const result = await rotateDeviceToken(device.id);
+          setTokenReveal(result.token);
+          setNotice(`Credencial de ${device.name} rodada. Copie o novo token agora.`);
+          await refresh();
+        } catch (rotateError) { setError(messageFor(rotateError)); }
+      },
+    });
+  }
+
+  async function runConfirmation() {
+    if (!confirmation) return;
+    const action = confirmation.onConfirm;
+    setConfirmation(null);
+    await action();
   }
 
   async function startSession(session: ApiBiometricSession) {
@@ -257,7 +293,7 @@ export function AdminExperience() {
 
           {section === 'dashboard' && <Dashboard voters={voters} elections={elections} devices={devices} sessions={sessions} onNavigate={setSection} />}
           {section === 'voters' && <VotersPage voters={voters} sessions={sessions} showForm={showVoterForm} setShowForm={setShowVoterForm} form={voterForm} setForm={setVoterForm} onSubmit={submitVoter} onCsv={handleCsv} />}
-          {section === 'elections' && <ElectionsPage elections={elections} candidates={candidates} showForm={showElectionForm} setShowForm={setShowElectionForm} form={electionForm} setForm={setElectionForm} onSubmit={submitElection} onChangeStatus={changeElectionStatus} />}
+          {section === 'elections' && <ElectionsPage elections={elections} candidates={candidates} showForm={showElectionForm} setShowForm={setShowElectionForm} form={electionForm} setForm={setElectionForm} onSubmit={submitElection} onChangeStatus={changeElectionStatus} onAddCandidates={election => { setCandidateElection(election.id); setCandidateForm({ election: election.id, name: '', description: '', display_order: String(candidates.filter(candidate => candidate.election === election.id).length + 1) }); setShowCandidateForm(true); setSection('candidates'); }} />}
           {section === 'candidates' && <CandidatesPage elections={elections} candidates={activeCandidates} selectedElection={candidateElection} setSelectedElection={setCandidateElection} showForm={showCandidateForm} setShowForm={setShowCandidateForm} form={candidateForm} setForm={setCandidateForm} onSubmit={submitCandidate} />}
           {section === 'biometrics' && <BiometricsPage sessions={sessions} devices={devices} onStart={startSession} onRetry={retrySession} />}
           {section === 'devices' && <DevicesPage devices={devices} showForm={showDeviceForm} setShowForm={setShowDeviceForm} form={deviceForm} setForm={setDeviceForm} onSubmit={submitDevice} onRotate={rotateToken} />}
@@ -268,6 +304,7 @@ export function AdminExperience() {
           {section === 'settings' && <SettingsPage />}
         </div>
       </main>
+      {confirmation && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setConfirmation(null); }}><section className="token-modal confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message"><span className="status-symbol warning">?</span><p className="admin-eyebrow">Confirmação necessária</p><h2 id="confirm-dialog-title">{confirmation.title}</h2><p id="confirm-dialog-message">{confirmation.message}</p><div className="confirmation-dialog-actions"><button className="admin-secondary-button" type="button" onClick={() => setConfirmation(null)}>Cancelar</button><button className="admin-primary-button" type="button" autoFocus onClick={() => void runConfirmation()}>{confirmation.confirmLabel}</button></div></section></div>}
       {tokenReveal && <div className="modal-backdrop" role="presentation"><section className="token-modal" role="dialog" aria-modal="true" aria-labelledby="token-title"><span className="status-symbol info">!</span><p className="eyebrow">Credencial de dispositivo</p><h2 id="token-title">Copie este token agora</h2><p>Por segurança, a API só apresenta a credencial ao criar ou rodar o token.</p><code>{tokenReveal}</code><button className="admin-primary-button" type="button" onClick={() => { void navigator.clipboard?.writeText(tokenReveal); setNotice('Token copiado para a área de transferência.'); }}>Copiar token</button><button className="admin-text-button" type="button" onClick={() => setTokenReveal('')}>Fechar</button></section></div>}
     </div>
   );
@@ -299,11 +336,11 @@ function VotersPage({ voters, sessions, showForm, setShowForm, form, setForm, on
   </>;
 }
 
-function ElectionsPage({ elections, candidates, showForm, setShowForm, form, setForm, onSubmit, onChangeStatus }: { elections: ApiElection[]; candidates: ApiCandidate[]; showForm: boolean; setShowForm: (show: boolean) => void; form: ElectionForm; setForm: (form: ElectionForm) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onChangeStatus: (election: ApiElection) => void }) {
+function ElectionsPage({ elections, candidates, showForm, setShowForm, form, setForm, onSubmit, onChangeStatus, onAddCandidates }: { elections: ApiElection[]; candidates: ApiCandidate[]; showForm: boolean; setShowForm: (show: boolean) => void; form: ElectionForm; setForm: (form: ElectionForm) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onChangeStatus: (election: ApiElection) => void; onAddCandidates: (election: ApiElection) => void }) {
   return <>
     <PageHeading title="Eleições" description="Configure datas, regras, opções e estados dos processos eleitorais." actions={<button className="admin-primary-button" type="button" onClick={() => setShowForm(!showForm)}>+ Criar eleição</button>} />
-    {showForm && <form className="admin-form-card" onSubmit={event => void onSubmit(event)}><div className="panel-heading"><div><h3>Nova eleição</h3><p>A eleição começa em rascunho.</p></div><button className="admin-text-button" type="button" onClick={() => setShowForm(false)}>Fechar</button></div><div className="admin-form-grid"><TextField label="Título" value={form.title} required onChange={value => setForm({ ...form, title: value })} /><TextField label="Idade mínima" value={form.minimum_age} type="number" onChange={value => setForm({ ...form, minimum_age: value })} /><TextField label="Início" value={form.starts_at} type="datetime-local" required onChange={value => setForm({ ...form, starts_at: value })} /><TextField label="Encerramento" value={form.ends_at} type="datetime-local" required onChange={value => setForm({ ...form, ends_at: value })} /><TextField label="Descrição" value={form.description} onChange={value => setForm({ ...form, description: value })} /></div><button className="admin-primary-button" type="submit">Guardar rascunho</button></form>}
-    <section className="admin-panel"><div className="panel-heading"><div><h3>Processos eleitorais</h3><p>{elections.length} eleições</p></div></div>{elections.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Eleição</th><th>Período</th><th>Opções</th><th>Estado</th><th>Acção</th></tr></thead><tbody>{elections.map(election => { const count = candidates.filter(candidate => candidate.election === election.id).length; return <tr key={election.id}><td><strong>{election.title}</strong><small>{election.description || 'Sem descrição'}</small></td><td>{formatDate(election.starts_at)}<small>até {formatDate(election.ends_at)}</small></td><td>{count}</td><td><StatusBadge status={election.status} /></td><td>{election.status === 'draft' || election.status === 'published' || election.status === 'active' ? <button className="table-action" type="button" onClick={() => void onChangeStatus(election)}>{election.status === 'draft' ? 'Publicar' : election.status === 'published' ? 'Activar' : 'Encerrar'}</button> : <span className="admin-muted">—</span>}</td></tr>; })}</tbody></table></div> : <EmptyState title="Sem eleições configuradas" text="Crie uma eleição em rascunho e adicione as opções antes de publicar." />}</section>
+    {showForm && <form className="admin-form-card" onSubmit={event => void onSubmit(event)}><div className="panel-heading"><div><h3>Nova eleição</h3><p>Depois de guardar, vais adicionar pelo menos uma opção antes de publicar.</p></div><button className="admin-text-button" type="button" onClick={() => setShowForm(false)}>Fechar</button></div><div className="admin-form-grid"><TextField label="Título" value={form.title} required onChange={value => setForm({ ...form, title: value })} /><TextField label="Idade mínima" value={form.minimum_age} type="number" onChange={value => setForm({ ...form, minimum_age: value })} /><TextField label="Início" value={form.starts_at} type="datetime-local" required onChange={value => setForm({ ...form, starts_at: value })} /><TextField label="Encerramento" value={form.ends_at} type="datetime-local" required onChange={value => setForm({ ...form, ends_at: value })} /><TextField label="Descrição" value={form.description} onChange={value => setForm({ ...form, description: value })} /></div><button className="admin-primary-button" type="submit">Guardar e adicionar opções</button></form>}
+    <section className="admin-panel"><div className="panel-heading"><div><h3>Processos eleitorais</h3><p>{elections.length} eleições</p></div></div>{elections.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Eleição</th><th>Período</th><th>Opções</th><th>Estado</th><th>Acção</th></tr></thead><tbody>{elections.map(election => { const count = candidates.filter(candidate => candidate.election === election.id).length; return <tr key={election.id}><td><strong>{election.title}</strong><small>{election.description || 'Sem descrição'}</small></td><td>{formatDate(election.starts_at)}<small>até {formatDate(election.ends_at)}</small></td><td>{count}</td><td><StatusBadge status={election.status} /></td><td>{election.status === 'draft' && count === 0 ? <button className="table-action" type="button" onClick={() => onAddCandidates(election)}>Adicionar opções</button> : election.status === 'draft' || election.status === 'published' || election.status === 'active' ? <button className="table-action" type="button" onClick={() => onChangeStatus(election)}>{election.status === 'draft' ? 'Publicar' : election.status === 'published' ? 'Activar' : 'Encerrar'}</button> : <span className="admin-muted">—</span>}</td></tr>; })}</tbody></table></div> : <EmptyState title="Sem eleições configuradas" text="Crie uma eleição em rascunho e adicione as opções antes de publicar." />}</section>
   </>;
 }
 
